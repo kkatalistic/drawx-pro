@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Draw-X Pro · APK Installer Wrapper</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background: #0a0a0c;
+      font-family: 'Roboto', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      position: relative;
+    }
+    /* Android splash / loading overlay */
+    #splash {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(145deg, #0d0d0f 0%, #16161a 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10000;
+      transition: opacity 0.4s ease;
+      backdrop-filter: blur(2px);
+    }
+    .splash-icon {
+      font-size: 72px;
+      filter: drop-shadow(0 8px 24px rgba(200,146,42,0.3));
+      animation: pulse 1.2s infinite ease-in-out;
+    }
+    .splash-text {
+      margin-top: 24px;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #e0b050, #c8922a, #d95f3b);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .splash-sub {
+      margin-top: 8px;
+      font-size: 13px;
+      color: #8a8070;
+      font-family: monospace;
+    }
+    @keyframes pulse {
+      0% { transform: scale(0.96); opacity: 0.7; text-shadow: 0 0 0px rgba(200,146,42,0); }
+      50% { transform: scale(1.04); opacity: 1; text-shadow: 0 0 12px rgba(200,146,42,0.5); }
+      100% { transform: scale(0.96); opacity: 0.7; text-shadow: 0 0 0px rgba(200,146,42,0); }
+    }
+    #appFrame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #1a1a22;
+      display: block;
+    }
+    /* Android status bar simulation (optional) */
+    .status-sim {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 28px;
+      background: rgba(13,13,15,0.7);
+      backdrop-filter: blur(12px);
+      z-index: 9999;
+      pointer-events: none;
+      font-size: 10px;
+      padding: 0 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #c4b998;
+      font-weight: 500;
+      font-family: monospace;
+    }
+    /* APK build info overlay */
+    .build-info {
+      position: fixed;
+      bottom: 8px;
+      right: 8px;
+      background: rgba(0,0,0,0.55);
+      backdrop-filter: blur(8px);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 8px;
+      color: #c8922a;
+      font-family: monospace;
+      z-index: 9999;
+      pointer-events: none;
+      letter-spacing: 0.3px;
+    }
+    .back-hint {
+      position: fixed;
+      bottom: 12px;
+      left: 12px;
+      background: rgba(0,0,0,0.5);
+      backdrop-filter: blur(8px);
+      padding: 4px 12px;
+      border-radius: 40px;
+      font-size: 9px;
+      color: #c8922a;
+      font-family: monospace;
+      z-index: 9999;
+      pointer-events: none;
+      opacity: 0.6;
+    }
+    @media (max-width: 600px) {
+      .status-sim { height: 24px; font-size: 9px; }
+      .back-hint { bottom: 6px; left: 6px; font-size: 7px; }
+      .build-info { bottom: 6px; right: 6px; font-size: 7px; }
+    }
+  </style>
+</head>
+<body>
+<div id="splash">
+  <div class="splash-icon">✎ ✦</div>
+  <div class="splash-text">DRAW-X PRO</div>
+  <div class="splash-sub">v5 · Fluid · Vector · Smart Undo</div>
+  <div style="margin-top: 32px; width: 80px; height: 2px; background: #2a2a32; border-radius: 2px; overflow: hidden;">
+    <div style="width: 40%; height: 100%; background: #c8922a; animation: loading 0.8s infinite alternate;"></div>
+  </div>
+</div>
+<div class="status-sim">
+  <span>🎨 DRAW-X · APK READY</span>
+  <span>⚡ PRO STUDIO</span>
+</div>
+<div class="back-hint">
+  ◀ BACK (system back / gesture)
+</div>
+<div class="build-info">
+  📦 APK v5.0 | canvas | fluid sim
+</div>
+<iframe id="appFrame" frameborder="0" allow="clipboard-read; clipboard-write; fullscreen; accelerometer; gyroscope; xr-spatial-tracking"></iframe>
+
+<script>
+  // ============================================================
+  // DRAW-X PRO v5 - Complete Standalone Web App
+  // Optimized for Android WebView / APK packaging
+  // Features: Paint, Vector (Bézier), Fluid particles, Layers,
+  // Symmetry, Shape tools, Smart undo/redo (dirty rects), Export PNG/Project
+  // ============================================================
+  const drawXSource = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Draw-X Pro · v5</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  :root {
+    --ink: #0d0d0f; --ink2: #161619; --ink3: #1f1f24; --ink4: #2a2a32;
+    --paper: #f0ebe0; --paper2: #e8e2d4;
+    --amber: #c8922a; --amber2: #e0b050; --amber3: #f0cc80;
+    --coral: #d95f3b; --teal: #2e8b72; --slate: #4a7fa5; --lilac: #8b6cb5; --sage: #5a8c5a;
+    --ga: rgba(200,146,42,0.10); --gb: rgba(200,146,42,0.22); --gc: rgba(200,146,42,0.50);
+    --t1: #eee8d8; --t2: #8a8070; --t3: #4a4438;
+    --ff: 'Syne', sans-serif;
+    --fm: 'DM Mono', monospace;
+    --topH: 52px; --sideW: 68px; --botH: 44px;
+    --radius: 14px;
+  }
+  body { background: var(--ink); overflow: hidden; font-family: var(--ff); color: var(--t1); }
+  #app { display: flex; flex-direction: column; width: 100vw; height: 100vh; }
+
+  #topbar {
+    height: var(--topH); display: flex; align-items: center; padding: 0 16px; gap: 10px;
+    background: var(--ink2); border-bottom: 1px solid var(--gb); flex-shrink: 0; z-index: 100;
+  }
+  #logo {
+    font-size: 17px; font-weight: 800; letter-spacing: -0.5px;
+    background: linear-gradient(120deg, var(--amber3) 0%, var(--amber2) 50%, var(--coral) 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    white-space: nowrap; margin-right: 4px;
+  }
+  .modeTabs { display: flex; gap: 3px; background: rgba(0,0,0,0.35); border-radius: 10px; padding: 3px; }
+  .mTab {
+    padding: 5px 14px; font-size: 11px; font-weight: 700; border-radius: 7px;
+    background: transparent; color: var(--t3); cursor: pointer; transition: 0.12s;
+    border: none; font-family: var(--ff); letter-spacing: 0.5px;
+  }
+  .mTab.on { background: var(--ga); color: var(--amber2); border: 1px solid var(--gc); }
+  .tBtn {
+    padding: 5px 12px; font-size: 10px; font-weight: 700; border-radius: 8px;
+    border: 1px solid var(--gb); background: transparent; color: var(--t2);
+    cursor: pointer; transition: 0.12s; white-space: nowrap; font-family: var(--ff); letter-spacing: 0.4px;
+  }
+  .tBtn:hover { background: var(--ga); color: var(--amber2); border-color: var(--gc); transform: translateY(-1px); }
+  .tBtn.danger { border-color: rgba(217,95,59,0.3); color: rgba(217,95,59,0.75); }
+  .tBtn.danger:hover { background: rgba(217,95,59,0.12); color: var(--coral); border-color: var(--coral); }
+  .sp { flex: 1; }
+  .sep { width: 1px; height: 28px; background: var(--gb); flex-shrink: 0; }
+
+  #ws { display: flex; flex: 1; overflow: hidden; }
+  #lsb {
+    width: var(--sideW); background: var(--ink2); border-right: 1px solid var(--gb);
+    display: flex; flex-direction: column; align-items: center; padding: 12px 0; gap: 6px;
+    overflow-y: auto; flex-shrink: 0; z-index: 50;
+  }
+  .toolBtn {
+    width: 52px; height: 52px; border-radius: 12px; background: transparent;
+    border: 1px solid transparent; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 3px;
+    cursor: pointer; transition: 0.10s; font-size: 19px; color: var(--t2);
+  }
+  .toolBtn span { font-size: 8px; font-weight: 700; letter-spacing: 0.3px; font-family: var(--fm); }
+  .toolBtn.on { background: var(--ga); border-color: var(--gc); color: var(--amber2); }
+  .toolBtn:hover:not(.on) { background: var(--ga); border-color: var(--gb); }
+  .tool-sep { width: 36px; height: 1px; background: var(--gb); margin: 2px 0; }
+
+  #canvasContainer { position: relative; flex: 1; overflow: hidden; background: #1a1a22; }
+  #mainCanvas   { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5; background: #1a1a22; }
+  #vectorCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6; }
+  #fluidCanvas  { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
+  #guideCanvas  { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 7; }
+  #cursorRing {
+    position: fixed; border-radius: 50%; pointer-events: none;
+    border: 1.5px solid var(--amber2); background: radial-gradient(circle, rgba(200,146,42,0.18), transparent 70%);
+    transform: translate(-50%, -50%); z-index: 9999; display: none;
+    transition: width 0.04s, height 0.04s;
+    box-shadow: 0 0 6px rgba(200,146,42,0.4);
+  }
+
+  #rsb {
+    width: 264px; background: var(--ink2); border-left: 1px solid var(--gb);
+    display: flex; flex-direction: column; padding: 14px; gap: 14px;
+    overflow-y: auto; flex-shrink: 0; z-index: 50;
+  }
+  .rSection h4 {
+    font-size: 9px; font-weight: 700; letter-spacing: 1.2px; color: var(--t3);
+    margin-bottom: 10px; font-family: var(--fm); text-transform: uppercase;
+  }
+  .sliderRow { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .sliderRow label { font-size: 9px; font-weight: 700; width: 60px; color: var(--t2); font-family: var(--fm); letter-spacing: 0.4px; }
+  input[type="range"] { flex: 1; height: 3px; background: var(--gb); border-radius: 3px; -webkit-appearance: none; cursor: pointer; }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--amber2); cursor: pointer; border: 2px solid var(--ink2); box-shadow: 0 0 4px rgba(200,146,42,0.5); }
+  .valDisp { width: 34px; text-align: right; font-size: 10px; color: var(--amber); font-family: var(--fm); font-weight: 500; }
+  #colorGrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 8px; }
+  .colorSwatch { width: 100%; aspect-ratio: 1; border-radius: 8px; cursor: pointer; border: 2px solid transparent; transition: 0.07s; }
+  .colorSwatch.active { border-color: var(--amber2); transform: scale(1.1); box-shadow: 0 0 8px rgba(200,146,42,0.6); }
+  #customColor { width: 100%; height: 36px; border-radius: 8px; border: 1px solid var(--gb); background: var(--ink3); cursor: pointer; }
+  select { width: 100%; padding: 7px; background: var(--ink3); border: 1px solid var(--gb); border-radius: 8px; color: var(--t1); font-family: var(--fm); font-size: 11px; }
+  .optionChip {
+    padding: 7px 4px; border-radius: 8px; background: var(--ink3); text-align: center;
+    cursor: pointer; font-size: 9px; font-weight: 700; border: 1px solid var(--gb);
+    transition: 0.08s; font-family: var(--fm); letter-spacing: 0.3px;
+  }
+  .optionChip.active { border-color: var(--amber); background: var(--ga); color: var(--amber2); }
+  .vector-controls { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .vBtn { padding: 5px 10px; background: var(--ink3); border: 1px solid var(--gb); border-radius: 7px; color: var(--t2); font-size: 9px; cursor: pointer; transition: 0.08s; font-family: var(--fm); }
+  .vBtn:hover { background: var(--ga); color: var(--amber2); border-color: var(--gc); }
+  .vInfo { font-size: 9px; color: var(--amber); margin-top: 8px; font-family: var(--fm); }
+
+  .panel {
+    position: fixed; background: rgba(22,22,26,0.98); backdrop-filter: blur(24px);
+    border: 1px solid var(--gc); border-radius: 18px; padding: 16px; z-index: 500;
+    display: none; min-width: 260px; max-width: 300px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6), 0 0 0 1px rgba(200,146,42,0.05);
+  }
+  .panel.open { display: block; animation: popIn 0.14s cubic-bezier(0.34,1.56,0.64,1); }
+  @keyframes popIn { from { opacity: 0; transform: scale(0.94) translateY(-4px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+  .panelHeader { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .panelTitle { font-size: 11px; font-weight: 700; color: var(--amber2); letter-spacing: 0.8px; font-family: var(--fm); }
+  .closePanel { cursor: pointer; padding: 3px 10px; border-radius: 8px; background: var(--gb); font-size: 11px; transition: 0.08s; font-family: var(--fm); }
+  .layerItem {
+    display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px;
+    cursor: pointer; background: rgba(255,255,255,0.02); margin-bottom: 5px;
+    border: 1px solid transparent; transition: 0.08s;
+  }
+  .layerItem.active { background: var(--ga); border-color: var(--gc); }
+  .layerThumb { width: 32px; height: 32px; border-radius: 6px; background: var(--ink3); overflow: hidden; border: 1px solid var(--gb); flex-shrink: 0; }
+  .layerName { flex: 1; font-size: 10px; font-weight: 600; font-family: var(--fm); }
+  .layerVis { font-size: 13px; cursor: pointer; opacity: 0.7; }
+
+  #bottomBar {
+    height: var(--botH); background: var(--ink2); border-top: 1px solid var(--gb);
+    display: flex; align-items: center; padding: 0 16px; gap: 20px; font-size: 9px;
+    flex-shrink: 0; font-family: var(--fm);
+  }
+  .statusItem { display: flex; gap: 6px; color: var(--t3); font-weight: 500; letter-spacing: 0.3px; }
+  .statusItem span { color: var(--amber); font-weight: 700; }
+
+  #notification {
+    position: fixed; bottom: 60px; left: 50%; transform: translateX(-50%);
+    background: rgba(13,13,15,0.97); backdrop-filter: blur(16px);
+    color: var(--amber2); padding: 9px 22px; border-radius: 30px;
+    font-size: 11px; font-weight: 600; opacity: 0; transition: opacity 0.18s;
+    pointer-events: none; z-index: 2000; white-space: nowrap;
+    border: 1px solid var(--gc); font-family: var(--fm); letter-spacing: 0.3px;
+  }
+  #notification.show { opacity: 1; }
+
+  #memBar {
+    height: 2px; background: linear-gradient(90deg, var(--teal), var(--amber), var(--coral));
+    transition: width 0.3s; border-radius: 1px;
+  }
+  #memWrap { width: 80px; height: 2px; background: var(--ink4); border-radius: 1px; overflow: hidden; }
+  @media (max-width: 680px) { #rsb { width: 220px; } .tBtn { padding: 4px 8px; font-size: 9px; } #lsb { width: 56px; } .toolBtn { width: 46px; height: 46px; font-size: 16px; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar"><div id="logo">DRAW-X · v5</div><div class="sep"></div><div class="modeTabs"><button class="mTab" data-mode="paint">PAINT</button><button class="mTab" data-mode="vector">VECTOR</button><button class="mTab" data-mode="fluid">FLUID</button></div><div class="sp"></div><button class="tBtn" id="undoBtn">↩ UNDO</button><button class="tBtn" id="redoBtn">↪ REDO</button><div class="sep"></div><button class="tBtn" id="layersBtn">LAYERS</button><button class="tBtn" id="saveBtn">EXPORT PNG</button><button class="tBtn" id="saveProjBtn">EXPORT PROJECT</button><div class="sep"></div><button class="tBtn danger" id="clearBtn">CLEAR</button><div id="memWrap"><div id="memBar" style="width:0%"></div></div></div>
+  <div id="ws">
+    <div id="lsb"><div class="toolBtn" data-tool="brush">🖌️<span>BRUSH</span></div><div class="toolBtn" data-tool="pen">✒️<span>PEN</span></div><div class="toolBtn" data-tool="watercolor">💧<span>WATER</span></div><div class="toolBtn" data-tool="oil">🪔<span>OIL</span></div><div class="toolBtn" data-tool="charcoal">✏️<span>CHAR</span></div><div class="toolBtn" data-tool="splatter">💥<span>SPLAT</span></div><div class="toolBtn" data-tool="eraser">🧽<span>ERASE</span></div><div class="tool-sep"></div><div class="toolBtn" id="shapeBtn">🔷<span>SHAPE</span></div><div class="toolBtn" id="symBtn">🔄<span>SYM</span></div><div class="tool-sep"></div><div class="toolBtn" id="resetViewBtn">⊡<span>RESET</span></div></div>
+    <div id="canvasContainer"><canvas id="mainCanvas"></canvas><canvas id="vectorCanvas"></canvas><canvas id="fluidCanvas"></canvas><canvas id="guideCanvas"></canvas><div id="cursorRing"></div></div>
+    <div id="rsb"><div class="rSection"><h4>Color</h4><div id="colorGrid"></div><input type="color" id="customColor" value="#c8922a"></div><div class="rSection"><h4>Brush</h4><div class="sliderRow"><label>SIZE</label><input type="range" id="brushSize" min="2" max="80" value="18"><span id="sizeVal" class="valDisp">18</span></div><div class="sliderRow"><label>FLOW</label><input type="range" id="brushFlow" min="0" max="100" value="85"><span id="flowVal" class="valDisp">85</span></div><div class="sliderRow"><label>OPACITY</label><input type="range" id="brushOpacity" min="0" max="100" value="90"><span id="opacityVal" class="valDisp">90</span></div><div class="sliderRow"><label>PRESSURE</label><input type="range" id="brushPressure" min="10" max="100" value="70"><span id="pressureVal" class="valDisp">70</span></div></div><div class="rSection"><h4>Blend Mode</h4><select id="blendSelect"><option value="normal">Normal</option><option value="multiply">Multiply</option><option value="screen">Screen</option><option value="overlay">Overlay</option><option value="hard-light">Hard Light</option><option value="color-dodge">Color Dodge</option><option value="luminosity">Luminosity</option></select></div><div class="rSection"><h4>Symmetry</h4><div id="symGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;"></div></div><div id="vectorPanel" style="display:none;" class="rSection"><h4>Vector · Bézier</h4><div class="vector-controls"><button id="closePathBtn" class="vBtn">⬡ Close</button><button id="clearVectorBtn" class="vBtn">✕ Clear</button><button id="commitVectorBtn" class="vBtn">✓ Rasterize</button></div><div id="vectorInfo" class="vInfo">Points: 0 | Open</div></div><div id="fluidPanel" style="display:none;" class="rSection"><h4>Fluid Sim</h4><div class="sliderRow"><label>VISCOSITY</label><input type="range" id="fluidViscosity" min="1" max="20" value="8"><span id="visVal" class="valDisp">8</span></div><div class="sliderRow"><label>DIFFUSION</label><input type="range" id="fluidDiffusion" min="0" max="10" value="4"><span id="diffVal" class="valDisp">4</span></div><div class="sliderRow"><label>MAX PTC</label><input type="range" id="fluidMax" min="100" max="2000" value="800" step="100"><span id="maxVal" class="valDisp">800</span></div><button id="clearFluidBtn" class="vBtn" style="width:100%;margin-top:6px;">Clear Fluid</button><div id="particleCount" class="vInfo" style="margin-top:6px;">Particles: 0</div></div></div>
+  </div>
+  <div id="bottomBar"><div class="statusItem">LAYER <span id="layerStatus">1</span></div><div class="statusItem">MODE <span id="modeStatus">PAINT</span></div><div class="statusItem">SYM <span id="symStatus">NONE</span></div><div class="statusItem">ZOOM <span id="zoomStatus">100%</span></div><div class="statusItem">UNDO <span id="undoStatus">0/30</span></div><div class="sp"></div><div class="statusItem" style="color:var(--t3);">DRAW-X PRO · v5</div></div>
+  <div id="notification"></div>
+  <div id="layersPanel" class="panel" style="top:62px;right:16px;width:280px;"><div class="panelHeader"><span class="panelTitle">LAYERS</span><span class="closePanel" data-panel="layersPanel">✕</span></div><div id="layerListContainer" style="max-height:260px;overflow-y:auto;margin-bottom:10px;"></div><div style="display:flex;gap:6px;"><button id="addLayerBtn" class="tBtn" style="flex:1;">+ NEW</button><button id="dupLayerBtn" class="tBtn" style="flex:1;">⧉ DUP</button><button id="delLayerBtn" class="tBtn danger" style="flex:1;">DEL</button></div></div>
+  <div id="shapePanel" class="panel" style="top:62px;left:76px;width:240px;"><div class="panelHeader"><span class="panelTitle">SHAPES</span><span class="closePanel" data-panel="shapePanel">✕</span></div><div id="shapeGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:12px;"></div><div class="sliderRow"><label>STROKE</label><input type="range" id="shapeStroke" min="1" max="30" value="4"><span id="shapeStrokeVal" class="valDisp">4</span></div><label style="display:flex;align-items:center;gap:8px;font-size:10px;color:var(--t2);cursor:pointer;font-family:var(--fm);"><input type="checkbox" id="shapeFill" style="accent-color:var(--amber);"> FILL SHAPE</label></div>
+</div>
+<script>
+  (function(){
+  const canvas = document.getElementById('mainCanvas');
+  const vectorCanvas = document.getElementById('vectorCanvas');
+  const fluidCanvas = document.getElementById('fluidCanvas');
+  const guideCanvas = document.getElementById('guideCanvas');
+  const ctx = canvas.getContext('2d');
+  const vectorCtx = vectorCanvas.getContext('2d');
+  const fluidCtx = fluidCanvas.getContext('2d');
+  const guideCtx = guideCanvas.getContext('2d');
+  let width = 1200, height = 800;
+  let layers = [], activeLayer = 0;
+  let undoStack = [], redoStack = [];
+  let currentColor = '#c8922a';
+  let currentTool = 'brush';
+  let symmetry = 'none';
+  let activeMode = 'paint';
+  let isDrawing = false;
+  let lastWorldX = 0, lastWorldY = 0;
+  let shapeMode = null;
+  let shapeStart = null;
+  let brush = { size: 18, flow: 85, opacity: 90, pressure: 70 };
+  let fluidMaxParticles = 800;
+  let transform = { x: 0, y: 0, scale: 1.0 };
+  function applyTransformToCanvas(c) { c.setTransform(transform.scale,0,0,transform.scale,transform.x,transform.y); }
+  function resetTransform() { transform={x:0,y:0,scale:1.0}; redrawAll(); updateZoomStatus(); notify('View reset'); }
+  function screenToWorld(sx, sy, rect, cw, ch) { const cx = (sx - rect.left) * (cw / rect.width); const cy = (sy - rect.top)  * (ch / rect.height); return { x: (cx - transform.x) / transform.scale, y: (cy - transform.y) / transform.scale }; }
+  function updateZoomStatus() { document.getElementById('zoomStatus').innerText = Math.round(transform.scale*100)+'%'; }
+  let vectorPoints = [], vectorPathClosed = false, isVectorMode = false;
+  function addVectorPoint(x,y){ if(!vectorPoints.length) vectorPoints.push({x,y,cp1x:x,cp1y:y,cp2x:x,cp2y:y}); else { const prev=vectorPoints[vectorPoints.length-1]; vectorPoints.push({x,y,cp1x:x,cp1y:y,cp2x:x,cp2y:y}); if(vectorPoints.length>=2){ const midX=(prev.x+x)/2,midY=(prev.y+y)/2; prev.cp2x=midX; prev.cp2y=midY; vectorPoints[vectorPoints.length-1].cp1x=midX; vectorPoints[vectorPoints.length-1].cp1y=midY; } } drawVectorPreview(); updateVectorInfo(); }
+  function drawVectorPreview(){ vectorCtx.clearRect(0,0,width,height); if(vectorPoints.length<2) return; vectorCtx.save(); applyTransformToCanvas(vectorCtx); vectorCtx.beginPath(); vectorCtx.moveTo(vectorPoints[0].x,vectorPoints[0].y); for(let i=1;i<vectorPoints.length;i++){ const p=vectorPoints[i],pr=vectorPoints[i-1]; vectorCtx.bezierCurveTo(pr.cp2x,pr.cp2y,p.cp1x,p.cp1y,p.x,p.y); } if(vectorPathClosed && vectorPoints.length>2){ const l=vectorPoints[vectorPoints.length-1], f=vectorPoints[0]; vectorCtx.bezierCurveTo(l.cp2x,l.cp2y,f.cp1x,f.cp1y,f.x,f.y); } vectorCtx.strokeStyle=currentColor; vectorCtx.lineWidth=brush.size/2; vectorCtx.stroke(); for(const p of vectorPoints){ vectorCtx.beginPath(); vectorCtx.arc(p.x,p.y,5,0,Math.PI*2); vectorCtx.fillStyle='#c8922a'; vectorCtx.fill(); vectorCtx.beginPath(); vectorCtx.arc(p.x,p.y,3,0,Math.PI*2); vectorCtx.fillStyle='#1a1a22'; vectorCtx.fill(); } vectorCtx.restore(); }
+  function commitVectorPath(){ if(vectorPoints.length<2){ notify('Need 2+ points'); return; } pushUndo(); const dc=layers[activeLayer].ctx; dc.save(); dc.beginPath(); dc.moveTo(vectorPoints[0].x,vectorPoints[0].y); for(let i=1;i<vectorPoints.length;i++){ const p=vectorPoints[i],pr=vectorPoints[i-1]; dc.bezierCurveTo(pr.cp2x,pr.cp2y,p.cp1x,p.cp1y,p.x,p.y); } if(vectorPathClosed && vectorPoints.length>2){ const l=vectorPoints[vectorPoints.length-1],f=vectorPoints[0]; dc.bezierCurveTo(l.cp2x,l.cp2y,f.cp1x,f.cp1y,f.x,f.y); } dc.strokeStyle=currentColor; dc.lineWidth=brush.size/2; dc.stroke(); dc.restore(); redrawAll(); notify('Path committed'); clearVectorPath(); }
+  function clearVectorPath(){ vectorPoints=[]; vectorPathClosed=false; vectorCtx.clearRect(0,0,width,height); updateVectorInfo(); }
+  function closeVectorPath(){ if(vectorPoints.length>2){vectorPathClosed=true;drawVectorPreview();notify('Path closed');}else notify('Need 3+ points'); }
+  function updateVectorInfo(){ const el=document.getElementById('vectorInfo'); if(el) el.innerText='Points: '+vectorPoints.length+' | '+(vectorPathClosed?'Closed':'Open'); }
+  const UNDO_MAX = 30;
+  let pendingUndo = null; let dirtyRect = null;
+  function expandDirty(cx,cy,radius){ const x1=Math.floor(cx-radius-4), y1=Math.floor(cy-radius-4), x2=Math.ceil(cx+radius+4), y2=Math.ceil(cy+radius+4); if(!dirtyRect) dirtyRect={x1,y1,x2,y2}; else { dirtyRect.x1=Math.min(dirtyRect.x1,x1); dirtyRect.y1=Math.min(dirtyRect.y1,y1); dirtyRect.x2=Math.max(dirtyRect.x2,x2); dirtyRect.y2=Math.max(dirtyRect.y2,y2); } }
+  function beginStroke(){ const l=layers[activeLayer]; pendingUndo={type:'layer',layerIdx:activeLayer,before:l.ctx.getImageData(0,0,l.canvas.width,l.canvas.height)}; dirtyRect=null; }
+  function endStroke(){ if(!pendingUndo) return; const l=layers[activeLayer]; let after; if(dirtyRect){ const r={x1:Math.max(0,dirtyRect.x1),y1:Math.max(0,dirtyRect.y1),x2:Math.min(l.canvas.width,dirtyRect.x2),y2:Math.min(l.canvas.height,dirtyRect.y2)}; const rw=r.x2-r.x1,rh=r.y2-r.y1; if(rw>0&&rh>0){ const beforeCrop = (()=>{ const src=pendingUndo.before; const dst=new ImageData(rw,rh); for(let row=0;row<rh;row++){ const srcOff=((r.y1+row)*l.canvas.width+r.x1)*4; const dstOff=row*rw*4; dst.data.set(src.data.subarray(srcOff,srcOff+rw*4),dstOff); } return dst; })(); after=l.ctx.getImageData(r.x1,r.y1,rw,rh); undoStack.push({type:'dirty',layerIdx:activeLayer,rect:r,before:beforeCrop,after}); } else { undoStack.push({type:'layer',layerIdx:activeLayer,before:pendingUndo.before,after:l.ctx.getImageData(0,0,l.canvas.width,l.canvas.height)}); } } else { undoStack.push({type:'layer',layerIdx:activeLayer,before:pendingUndo.before,after:l.ctx.getImageData(0,0,l.canvas.width,l.canvas.height)}); } if(undoStack.length>UNDO_MAX) undoStack.shift(); redoStack=[]; pendingUndo=null; updateUndoStatus(); updateMemBar(); }
+  function pushUndo(){ const states=layers.map((l,i)=>({layerIdx:i,imageData:l.ctx.getImageData(0,0,l.canvas.width,l.canvas.height)})); undoStack.push({type:'full',states}); if(undoStack.length>UNDO_MAX) undoStack.shift(); redoStack=[]; updateUndoStatus(); updateMemBar(); }
+  function undo(){ if(!undoStack.length){ notify('Nothing to undo'); return; } const entry=undoStack.pop(); redoStack.push(entry); if(entry.type==='dirty') layers[entry.layerIdx].ctx.putImageData(entry.before,entry.rect.x1,entry.rect.y1); else if(entry.type==='layer') layers[entry.layerIdx].ctx.putImageData(entry.before,0,0); else if(entry.type==='full') for(const s of entry.states) if(layers[s.layerIdx]) layers[s.layerIdx].ctx.putImageData(s.imageData,0,0); redrawAll(); updateUndoStatus(); updateMemBar(); notify('Undo'); }
+  function redo(){ if(!redoStack.length){ notify('Nothing to redo'); return; } const entry=redoStack.pop(); undoStack.push(entry); if(entry.type==='dirty') layers[entry.layerIdx].ctx.putImageData(entry.after,entry.rect.x1,entry.rect.y1); else if(entry.type==='layer') layers[entry.layerIdx].ctx.putImageData(entry.after,0,0); redrawAll(); updateUndoStatus(); updateMemBar(); notify('Redo'); }
+  function updateUndoStatus(){ document.getElementById('undoStatus').innerText=undoStack.length+'/'+UNDO_MAX; }
+  function updateMemBar(){ const mb=((undoStack.reduce((acc,e)=>{if(e.type==='dirty') return acc+e.before.data.byteLength+e.after.data.byteLength; if(e.type==='layer') return acc+e.before.data.byteLength+e.after.data.byteLength; if(e.type==='full') return acc+e.states.reduce((a,s)=>a+s.imageData.data.byteLength,0); return acc; },0))/(1024*1024)).toFixed(1); const pct=Math.min(100,(parseFloat(mb)/150)*100); document.getElementById('memBar').style.width=pct+'%'; if(parseFloat(mb)>150&&undoStack.length>5) { undoStack.splice(0,Math.floor(undoStack.length/2)); updateMemBar(); notify('⚠️ Undo pruned'); } }
+  function redrawAll(){ ctx.clearRect(0,0,width,height); ctx.save(); applyTransformToCanvas(ctx); for(const l of layers){ if(!l.visible) continue; ctx.globalAlpha=l.opacity; ctx.globalCompositeOperation=l.blend; ctx.drawImage(l.canvas,0,0); } ctx.restore(); if(isVectorMode) drawVectorPreview(); drawSymmetryLines(); }
+  function resizeCanvasAndRedraw(){ const container=document.getElementById('canvasContainer'); const rect=container.getBoundingClientRect(); const newW=Math.max(800,rect.width); const newH=Math.max(600,rect.height); const saved=layers.map(l=>({img:(l.canvas.width>0&&l.canvas.height>0)?l.ctx.getImageData(0,0,l.canvas.width,l.canvas.height):null})); width=newW; height=newH; [canvas,vectorCanvas,fluidCanvas,guideCanvas].forEach(c=>{ c.width=width; c.height=height; }); layers.forEach((l,i)=>{ l.canvas.width=width; l.canvas.height=height; if(saved[i].img) l.ctx.putImageData(saved[i].img,0,0); }); redrawAll(); drawSymmetryLines(); }
+  function createLayer(name){ const lc=document.createElement('canvas'); lc.width=width||1200; lc.height=height||800; return { canvas:lc, ctx:lc.getContext('2d'), name, visible:true, opacity:1, blend:'normal' }; }
+  function renderStroke(wx,wy,lwx,lwy,pressure=0.7){ const dc=layers[activeLayer].ctx; const size=brush.size*(0.4+pressure*0.8); const alpha=(brush.opacity/100)*(brush.flow/100); const color=currentColor; const steps=Math.max(1,Math.hypot(wx-lwx,wy-lwy)/3); for(let s=0;s<=steps;s++){ const t=steps?s/steps:1; const cx=lwx+(wx-lwx)*t; const cy=lwy+(wy-lwy)*t; expandDirty(cx,cy,size*1.2+8); if(activeMode==='fluid'){ if(s===0||s===steps) addFluidParticle(cx,cy,color); } else if(currentTool==='splatter'){ for(let d=0;d<8;d++){ const ang=Math.random()*Math.PI*2, dist=Math.random()*size*1.2; dc.fillStyle=color+Math.floor(alpha*(80+Math.random()*120)).toString(16).padStart(2,'0'); dc.beginPath(); dc.arc(cx+Math.cos(ang)*dist,cy+Math.sin(ang)*dist,size*0.15,0,Math.PI*2); dc.fill(); } } else if(currentTool==='watercolor'){ for(let i=0;i<2;i++){ const grad=dc.createRadialGradient(cx+(Math.random()-0.5)*size*0.4,cy+(Math.random()-0.5)*size*0.4,0,cx,cy,size*0.5); grad.addColorStop(0,color+Math.floor(alpha*160).toString(16).padStart(2,'0')); grad.addColorStop(1,color+'20'); dc.fillStyle=grad; dc.beginPath(); dc.arc(cx,cy,size*0.4,0,Math.PI*2); dc.fill(); } } else if(currentTool==='oil'){ dc.fillStyle=color+Math.floor(alpha*220).toString(16).padStart(2,'0'); dc.beginPath(); dc.ellipse(cx,cy,size*0.35,size*0.25,0,0,Math.PI*2); dc.fill(); } else if(currentTool==='charcoal'){ for(let i=0;i<6;i++){ dc.fillStyle=color+Math.floor(alpha*(20+Math.random()*60)).toString(16).padStart(2,'0'); dc.fillRect(cx+(Math.random()-0.5)*size,cy+(Math.random()-0.5)*size,size*0.1,size*0.1); } } else if(currentTool==='eraser'){ dc.save(); dc.globalCompositeOperation='destination-out'; dc.beginPath(); dc.arc(cx,cy,size*0.45,0,Math.PI*2); dc.fill(); dc.restore(); } else { const grad=dc.createRadialGradient(cx,cy,0,cx,cy,size*0.5); grad.addColorStop(0,color+Math.floor(alpha*255).toString(16).padStart(2,'0')); grad.addColorStop(0.6,color+Math.floor(alpha*100).toString(16).padStart(2,'0')); grad.addColorStop(1,color+'00'); dc.fillStyle=grad; dc.beginPath(); dc.arc(cx,cy,size*0.45,0,Math.PI*2); dc.fill(); } } }
+  function drawWithSymmetry(wx,wy,lwx,lwy,pressure){ const cx=width/2,cy=height/2; const pairs=[[wx,wy,lwx,lwy]]; if(symmetry==='mirror') pairs.push([width-wx,wy,width-lwx,lwy]); if(symmetry==='quad') pairs.push([width-wx,wy,width-lwx,lwy],[wx,height-wy,lwx,height-lwy],[width-wx,height-wy,width-lwx,height-lwy]); if(symmetry==='radial'){ for(let i=1;i<=5;i++){ const a=i*Math.PI/3,cos=Math.cos(a),sin=Math.sin(a); const dx=wx-cx,dy=wy-cy,ldx=lwx-cx,ldy=lwy-cy; pairs.push([cx+dx*cos-dy*sin,cy+dx*sin+dy*cos,cx+ldx*cos-ldy*sin,cy+ldx*sin+ldy*cos]); } } for(const [x,y,lx,ly] of pairs) if(x>0&&x<width&&y>0&&y<height) renderStroke(x,y,lx,ly,pressure); }
+  let fluidParticles=[], fluidViscosity=8, fluidDiffusion=4, fluidAnim=null, isFluidMode=false; class FluidParticle { constructor(x,y,vx,vy,color){ this.x=x; this.y=y; this.vx=vx||(Math.random()-0.5)*2; this.vy=vy||(Math.random()-0.5)*2; this.color=color; this.life=1.0; this.size=4+Math.random()*6; } update(){ this.x+=this.vx; this.y+=this.vy; this.vx*=(1-fluidViscosity/100); this.vy*=(1-fluidViscosity/100); this.life-=0.008; this.size*=0.99; return this.life>0&&this.x>0&&this.x<width&&this.y>0&&this.y<height; } }
+  function addFluidParticle(x,y,color){ if(fluidParticles.length>=fluidMaxParticles) return; const slots=Math.min(4,fluidMaxParticles-fluidParticles.length,Math.floor(brush.size/10)+1); for(let i=0;i<slots;i++){ const ang=Math.random()*Math.PI*2,sp=1+Math.random()*3; fluidParticles.push(new FluidParticle(x+(Math.random()-0.5)*brush.size*0.5,y+(Math.random()-0.5)*brush.size*0.5,Math.cos(ang)*sp*(fluidDiffusion/5),Math.sin(ang)*sp*(fluidDiffusion/5),color)); } }
+  function updateFluid(){ if(!isFluidMode) return; fluidCtx.clearRect(0,0,width,height); fluidCtx.save(); applyTransformToCanvas(fluidCtx); fluidParticles=fluidParticles.filter(p=>p.update()); for(const p of fluidParticles){ fluidCtx.beginPath(); fluidCtx.arc(p.x,p.y,p.size*0.8,0,Math.PI*2); const a=Math.min(0.6,p.life*0.8); fluidCtx.fillStyle=p.color+Math.floor(a*200).toString(16).padStart(2,'0'); fluidCtx.fill(); } fluidCtx.restore(); const pc=document.getElementById('particleCount'); if(pc) pc.innerText='Particles: '+fluidParticles.length+' / '+fluidMaxParticles; fluidAnim=requestAnimationFrame(updateFluid); }
+  function startFluid(){ if(fluidAnim) cancelAnimationFrame(fluidAnim); fluidAnim=requestAnimationFrame(updateFluid); }
+  let panning=false, panStartScreen={x:0,y:0}, panStartTransform={x:0,y:0};
+  function startDraw(e){ e.preventDefault(); const rect=canvas.getBoundingClientRect(); const isTouchEvt=e.touches; const clientX=isTouchEvt?e.touches[0].clientX:e.clientX; const clientY=isTouchEvt?e.touches[0].clientY:e.clientY; const coord=screenToWorld(clientX,clientY,rect,width,height); if(!isTouchEvt && (e.button===1||(e.button===0&&(e.ctrlKey||e.metaKey)))){ panning=true; panStartScreen={x:clientX,y:clientY}; panStartTransform={x:transform.x,y:transform.y}; return; } isDrawing=true; lastWorldX=coord.x; lastWorldY=coord.y; if(isVectorMode){ addVectorPoint(coord.x,coord.y); return; } if(shapeMode&&shapeStart===null){ shapeStart={x:coord.x,y:coord.y}; guideCtx.clearRect(0,0,width,height); return; } if(currentTool!=='eraser'&&activeMode!=='fluid') beginStroke(); drawWithSymmetry(coord.x,coord.y,coord.x,coord.y,isTouchEvt?(e.touches[0].force||brush.pressure/100):(e.pressure||brush.pressure/100)); redrawAll(); }
+  function drawMove(e){ if(!isDrawing&&!panning){ if(isVectorMode&&vectorPoints.length) drawVectorPreview(); return; } e.preventDefault(); const rect=canvas.getBoundingClientRect(); const isTouchEvt=e.touches; const clientX=isTouchEvt?e.touches[0].clientX:e.clientX; const clientY=isTouchEvt?e.touches[0].clientY:e.clientY; const coord=screenToWorld(clientX,clientY,rect,width,height); if(panning){ transform.x=panStartTransform.x+(clientX-panStartScreen.x); transform.y=panStartTransform.y+(clientY-panStartScreen.y); redrawAll(); updateZoomStatus(); return; } if(isVectorMode) return; if(shapeMode&&shapeStart){ guideCtx.clearRect(0,0,width,height); guideCtx.save(); applyTransformToCanvas(guideCtx); guideCtx.strokeStyle=currentColor; guideCtx.lineWidth=Math.max(1,brush.size/2); guideCtx.setLineDash([6,4]); if(shapeMode==='rect') guideCtx.strokeRect(shapeStart.x,shapeStart.y,coord.x-shapeStart.x,coord.y-shapeStart.y); else if(shapeMode==='ellipse'){ guideCtx.beginPath(); guideCtx.ellipse((shapeStart.x+coord.x)/2,(shapeStart.y+coord.y)/2,Math.abs(coord.x-shapeStart.x)/2,Math.abs(coord.y-shapeStart.y)/2,0,0,Math.PI*2); guideCtx.stroke(); } else if(shapeMode==='triangle'){ guideCtx.beginPath(); guideCtx.moveTo((shapeStart.x+coord.x)/2,shapeStart.y); guideCtx.lineTo(coord.x,coord.y); guideCtx.lineTo(shapeStart.x,coord.y); guideCtx.closePath(); guideCtx.stroke(); } else { guideCtx.beginPath(); guideCtx.moveTo(shapeStart.x,shapeStart.y); guideCtx.lineTo(coord.x,coord.y); guideCtx.stroke(); } guideCtx.setLineDash([]); guideCtx.restore(); return; } drawWithSymmetry(coord.x,coord.y,lastWorldX,lastWorldY,isTouchEvt?(e.touches[0].force||brush.pressure/100):(e.pressure||brush.pressure/100)); redrawAll(); lastWorldX=coord.x; lastWorldY=coord.y; const ring=document.getElementById('cursorRing'); ring.style.display='block'; ring.style.width=brush.size*2+'px'; ring.style.height=brush.size*2+'px'; ring.style.left=clientX+'px'; ring.style.top=clientY+'px'; }
+  function endDraw(e){ if(panning){ panning=false; return; } if(!isDrawing) return; if(shapeMode&&shapeStart){ const rect=canvas.getBoundingClientRect(); const clientX=e.clientX||e.changedTouches?.[0]?.clientX||0; const clientY=e.clientY||e.changedTouches?.[0]?.clientY||0; const coord=screenToWorld(clientX,clientY,rect,width,height); pushUndo(); const dc=layers[activeLayer].ctx; dc.save(); const sw=parseInt(document.getElementById('shapeStroke')?.value||4); if(shapeMode==='rect') dc.rect(shapeStart.x,shapeStart.y,coord.x-shapeStart.x,coord.y-shapeStart.y); else if(shapeMode==='ellipse') dc.ellipse((shapeStart.x+coord.x)/2,(shapeStart.y+coord.y)/2,Math.abs(coord.x-shapeStart.x)/2,Math.abs(coord.y-shapeStart.y)/2,0,0,Math.PI*2); else if(shapeMode==='triangle'){ dc.moveTo((shapeStart.x+coord.x)/2,shapeStart.y); dc.lineTo(coord.x,coord.y); dc.lineTo(shapeStart.x,coord.y); dc.closePath(); } else { dc.moveTo(shapeStart.x,shapeStart.y); dc.lineTo(coord.x,coord.y); } if(document.getElementById('shapeFill')?.checked&&shapeMode!=='line'){ dc.fillStyle=currentColor+'80'; dc.fill(); } dc.strokeStyle=currentColor; dc.lineWidth=sw; dc.stroke(); dc.restore(); redrawAll(); guideCtx.clearRect(0,0,width,height); shapeStart=null; } else { if(pendingUndo) endStroke(); } isDrawing=false; document.getElementById('cursorRing').style.display='none'; }
+  function drawSymmetryLines(){ guideCtx.clearRect(0,0,width,height); if(symmetry==='none') return; guideCtx.strokeStyle='rgba(200,146,42,0.45)'; guideCtx.lineWidth=1; guideCtx.setLineDash([7,5]); const cx=width/2, cy=height/2; if(symmetry==='mirror'){ guideCtx.beginPath(); guideCtx.moveTo(cx,0); guideCtx.lineTo(cx,height); guideCtx.stroke(); } if(symmetry==='quad'){ guideCtx.beginPath(); guideCtx.moveTo(cx,0); guideCtx.lineTo(cx,height); guideCtx.moveTo(0,cy); guideCtx.lineTo(width,cy); guideCtx.stroke(); } if(symmetry==='radial') for(let i=0;i<6;i++){ const a=i*Math.PI/3; guideCtx.beginPath(); guideCtx.moveTo(cx,cy); guideCtx.lineTo(cx+Math.cos(a)*width,cy+Math.sin(a)*height); guideCtx.stroke(); } guideCtx.setLineDash([]); }
+  function setMode(mode){ activeMode=mode; isVectorMode=(mode==='vector'); isFluidMode=(mode==='fluid'); document.getElementById('vectorPanel').style.display=isVectorMode?'block':'none'; document.getElementById('fluidPanel').style.display=isFluidMode?'block':'none'; document.getElementById('modeStatus').innerText=mode.toUpperCase(); if(isFluidMode) startFluid(); else if(fluidAnim){ cancelAnimationFrame(fluidAnim); fluidAnim=null; fluidCtx.clearRect(0,0,width,height); } if(!isVectorMode) clearVectorPath(); redrawAll(); notify(mode.toUpperCase()+' mode'); }
+  function exportPNG(){ const a=document.createElement('a'); a.download='drawx_'+Date.now()+'.png'; a.href=canvas.toDataURL(); a.click(); notify('PNG exported'); }
+  function exportProject(){ const layerDataURLs=layers.map(l=>({name:l.name,visible:l.visible,opacity:l.opacity,blend:l.blend,data:l.canvas.toDataURL('image/png')})); const json=JSON.stringify({version:5,width,height,layers:layerDataURLs}); const blob=new Blob([json],{type:'application/json'}); const a=document.createElement('a'); a.download='drawx_project_'+Date.now()+'.drawx.json'; a.href=URL.createObjectURL(blob); a.click(); notify('Project exported'); }
+  function renderLayerList(){ const container=document.getElementById('layerListContainer'); if(!container) return; container.innerHTML=''; for(let i=layers.length-1;i>=0;i--){ const l=layers[i]; const div=document.createElement('div'); div.className='layerItem '+(i===activeLayer?'active':''); div.innerHTML='<div class=\"layerThumb\"><canvas width=\"32\" height=\"32\"></canvas></div><div class=\"layerName\">'+l.name+'</div><span class=\"layerVis\">'+(l.visible?'👁':'○')+'</span>'; const tc=div.querySelector('canvas'); if(tc) tc.getContext('2d').drawImage(l.canvas,0,0,32,32); div.querySelector('.layerVis').onclick=(e)=>{ e.stopPropagation(); l.visible=!l.visible; renderLayerList(); redrawAll(); }; div.onclick=()=>{ activeLayer=i; renderLayerList(); redrawAll(); }; container.appendChild(div); } document.getElementById('layerStatus').innerText=activeLayer+1; }
+  function initUI(){ const colors=['#c8922a','#d95f3b','#4a7fa5','#2e8b72','#f0ebe0','#8b6cb5','#1a1a22','#ffffff','#000000','#e0b050']; const grid=document.getElementById('colorGrid'); colors.forEach(c=>{ const sw=document.createElement('div'); sw.className='colorSwatch'; sw.style.backgroundColor=c; sw.onclick=()=>{ currentColor=c; document.querySelectorAll('.colorSwatch').forEach(s=>s.classList.remove('active')); sw.classList.add('active'); document.getElementById('customColor').value=c; }; grid.appendChild(sw); }); grid.children[0].classList.add('active'); document.getElementById('customColor').addEventListener('input',e=>{ currentColor=e.target.value; }); document.querySelectorAll('[data-tool]').forEach(btn=>{ btn.onclick=()=>{ currentTool=btn.getAttribute('data-tool'); shapeMode=null; document.querySelectorAll('.toolBtn').forEach(b=>b.classList.remove('on')); btn.classList.add('on'); notify('Tool: '+currentTool); }; }); document.querySelectorAll('.mTab').forEach(btn=>{ btn.onclick=()=>{ document.querySelectorAll('.mTab').forEach(b=>b.classList.remove('on')); btn.classList.add('on'); setMode(btn.getAttribute('data-mode')); }; }); document.querySelector('.mTab[data-mode="paint"]').classList.add('on'); document.querySelector('.toolBtn[data-tool="brush"]').classList.add('on'); const sliders=[['brushSize','sizeVal',v=>brush.size=parseInt(v)],['brushFlow','flowVal',v=>brush.flow=parseInt(v)],['brushOpacity','opacityVal',v=>brush.opacity=parseInt(v)],['brushPressure','pressureVal',v=>brush.pressure=parseInt(v)]]; sliders.forEach(([id,disp,fn])=>{ const el=document.getElementById(id); if(el) el.addEventListener('input',e=>{ fn(e.target.value); document.getElementById(disp).innerText=e.target.value; }); }); document.getElementById('fluidViscosity')?.addEventListener('input',e=>{ fluidViscosity=parseInt(e.target.value); document.getElementById('visVal').innerText=e.target.value; }); document.getElementById('fluidDiffusion')?.addEventListener('input',e=>{ fluidDiffusion=parseInt(e.target.value); document.getElementById('diffVal').innerText=e.target.value; }); document.getElementById('fluidMax')?.addEventListener('input',e=>{ fluidMaxParticles=parseInt(e.target.value); document.getElementById('maxVal').innerText=e.target.value; }); document.getElementById('shapeStroke')?.addEventListener('input',e=>{ document.getElementById('shapeStrokeVal').innerText=e.target.value; }); document.getElementById('blendSelect').addEventListener('change',e=>{ layers[activeLayer].blend=e.target.value; redrawAll(); }); const symModes=['none','mirror','quad','radial']; const sg=document.getElementById('symGrid'); symModes.forEach(s=>{ const btn=document.createElement('div'); btn.className='optionChip'; btn.innerText=s.toUpperCase(); btn.onclick=()=>{ symmetry=s; drawSymmetryLines(); document.getElementById('symStatus').innerText=s.toUpperCase(); notify('Sym: '+s); document.querySelectorAll('#symGrid .optionChip').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); }; sg.appendChild(btn); }); sg.children[0].classList.add('active'); const shapes=[{id:'rect',l:'⬛ Rect'},{id:'ellipse',l:'⚪ Ellipse'},{id:'triangle',l:'🔺 Tri'},{id:'line',l:'➖ Line'}]; const shapeG=document.getElementById('shapeGrid'); shapes.forEach(s=>{ const btn=document.createElement('div'); btn.className='optionChip'; btn.innerText=s.l; btn.onclick=()=>{ shapeMode=s.id; document.querySelectorAll('#shapeGrid .optionChip').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); notify('Shape: '+s.l); document.getElementById('shapePanel').classList.remove('open'); }; shapeG.appendChild(btn); }); document.getElementById('undoBtn').onclick=undo; document.getElementById('redoBtn').onclick=redo; document.getElementById('saveBtn').onclick=exportPNG; document.getElementById('saveProjBtn').onclick=exportProject; document.getElementById('clearBtn').onclick=()=>{ if(confirm('Clear current layer?')){ pushUndo(); layers[activeLayer].ctx.clearRect(0,0,width,height); redrawAll(); notify('Layer cleared'); } }; document.getElementById('resetViewBtn').onclick=resetTransform; document.getElementById('shapeBtn').onclick=()=>document.getElementById('shapePanel').classList.toggle('open'); document.getElementById('symBtn').onclick=()=>document.getElementById('symGrid').scrollIntoView(); document.getElementById('layersBtn').onclick=()=>{ renderLayerList(); document.getElementById('layersPanel').classList.toggle('open'); }; document.getElementById('addLayerBtn').onclick=()=>{ pushUndo(); layers.push(createLayer('Layer '+(layers.length+1))); activeLayer=layers.length-1; renderLayerList(); redrawAll(); notify('Layer added'); }; document.getElementById('dupLayerBtn').onclick=()=>{ const src=layers[activeLayer]; const nl=createLayer(src.name+' copy'); nl.visible=src.visible; nl.opacity=src.opacity; nl.blend=src.blend; nl.ctx.drawImage(src.canvas,0,0); layers.splice(activeLayer+1,0,nl); activeLayer+=1; renderLayerList(); redrawAll(); notify('Layer duplicated'); }; document.getElementById('delLayerBtn').onclick=()=>{ if(layers.length>1){ pushUndo(); layers.splice(activeLayer,1); activeLayer=Math.min(activeLayer,layers.length-1); renderLayerList(); redrawAll(); notify('Layer deleted'); } else notify('Cannot delete last layer'); }; document.getElementById('closePathBtn')?.addEventListener('click',closeVectorPath); document.getElementById('clearVectorBtn')?.addEventListener('click',clearVectorPath); document.getElementById('commitVectorBtn')?.addEventListener('click',commitVectorPath); document.getElementById('clearFluidBtn')?.addEventListener('click',()=>{ fluidParticles=[]; notify('Fluid cleared'); }); document.querySelectorAll('.closePanel').forEach(btn=>{ btn.onclick=()=>{ const pid=btn.getAttribute('data-panel'); if(pid) document.getElementById(pid).classList.remove('open'); else btn.closest('.panel')?.classList.remove('open'); }; }); window.addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT') return; if(e.ctrlKey||e.metaKey){ if(e.key==='z'){ e.preventDefault(); e.shiftKey?redo():undo(); } if(e.key==='y'){ e.preventDefault(); redo(); } if(e.key==='s'){ e.preventDefault(); exportPNG(); } } if(!e.ctrlKey&&!e.metaKey){ const t={'b':'brush','p':'pen','w':'watercolor','o':'oil','c':'charcoal','s':'splatter','e':'eraser'}[e.key.toLowerCase()]; if(t){ currentTool=t; shapeMode=null; document.querySelectorAll('.toolBtn').forEach(b=>b.classList.remove('on')); document.querySelector('.toolBtn[data-tool=\"'+t+'\"]')?.classList.add('on'); notify('Tool: '+t); } if(e.key==='[') { brush.size=Math.max(2,brush.size-2); document.getElementById('brushSize').value=brush.size; document.getElementById('sizeVal').innerText=brush.size; } if(e.key===']') { brush.size=Math.min(80,brush.size+2); document.getElementById('brushSize').value=brush.size; document.getElementById('sizeVal').innerText=brush.size; } if(e.key==='0') resetTransform(); } }); }
+  function notify(msg){ const n=document.getElementById('notification'); n.innerText=msg; n.classList.add('show'); clearTimeout(n._t); n._t=setTimeout(()=>n.classList.remove('show'),1800); }
+  function init(){ for(let i=0;i<2;i++) layers.push(createLayer('Layer '+(i+1))); activeLayer=0; resizeCanvasAndRedraw(); initUI(); renderLayerList(); redrawAll(); canvas.addEventListener('mousedown',startDraw); window.addEventListener('mousemove',drawMove); window.addEventListener('mouseup',endDraw); canvas.addEventListener('touchstart',startDraw,{passive:false}); window.addEventListener('touchmove',e=>{ e.preventDefault(); drawMove(e); },{passive:false}); window.addEventListener('touchend',endDraw); canvas.addEventListener('mouseleave',()=>document.getElementById('cursorRing').style.display='none'); canvas.addEventListener('wheel',e=>{ e.preventDefault(); const rect=canvas.getBoundingClientRect(); const sx=(e.clientX-rect.left)*(width/rect.width); const sy=(e.clientY-rect.top)*(height/rect.height); const wx=(sx-transform.x)/transform.scale; const wy=(sy-transform.y)/transform.scale; const delta=e.deltaY>0?0.9:1.1; transform.scale=Math.min(8,Math.max(0.2,transform.scale*delta)); transform.x=sx-wx*transform.scale; transform.y=sy-wy*transform.scale; redrawAll(); updateZoomStatus(); },{passive:false}); window.addEventListener('resize',()=>setTimeout(()=>{ resizeCanvasAndRedraw(); redrawAll(); if(isVectorMode) drawVectorPreview(); },100)); setMode('paint'); notify('DRAW-X PRO · v5 | ready for Android'); }
+  init();
+  })();
+<\/script>
+</body>
+</html>`;
+
+  // Load the app into iframe
+  const iframe = document.getElementById('appFrame');
+  iframe.srcdoc = drawXSource;
+
+  iframe.onload = () => {
+    const splash = document.getElementById('splash');
+    splash.style.opacity = '0';
+    setTimeout(() => {
+      splash.style.display = 'none';
+    }, 500);
+  };
+</script>
+</body>
+</html>
